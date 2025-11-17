@@ -1,0 +1,7 @@
+# 이 파일은 플레이어들의 베이스 위치 정보를 저장합니다.
+# 수동으로 편집하는 것을 권장하지 않습니다.
+#
+# 형식:
+# bases:
+#   <Player-UUID>:
+#     <base-name>: <Location-Object>
