@@ -117,3 +117,6 @@ runs/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+
+# 로컬 테스트 서버 배포 경로 (개인 설정)
+deploy.properties

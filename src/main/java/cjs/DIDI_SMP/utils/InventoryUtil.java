@@ -21,12 +21,12 @@ public class InventoryUtil {
         for (ItemStack item : player.getInventory().getStorageContents()) {
             if (item == null) continue;
 
-            if (item.getType() == material) {
+            if (item.getType() == material && !CoinUtil.isCoin(item)) {
                 count += item.getAmount();
             } else if (item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox shulker) {
                 // 셜커 상자 내부 확인
                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                    if (shulkerItem != null && shulkerItem.getType() == material) {
+                    if (shulkerItem != null && shulkerItem.getType() == material && !CoinUtil.isCoin(shulkerItem)) {
                         count += shulkerItem.getAmount();
                     }
                 }
@@ -68,7 +68,7 @@ public class InventoryUtil {
         ItemStack[] contents = inventory.getContents();
         for (int i = 0; i < contents.length; i++) {
             ItemStack item = contents[i];
-            if (item == null || item.getType() != material) continue;
+            if (item == null || item.getType() != material || CoinUtil.isCoin(item)) continue;
 
             int stackAmount = item.getAmount();
             if (stackAmount <= remainingToRemove) {

@@ -1,0 +1,29 @@
+# ==========================================
+#  DIDI_SMP 화폐 설정
+#  수정 후 /admin reload (OP 또는 콘솔) 로 적용됩니다.
+#  게임 안에서도 변경 가능: /admin → 화폐 설정 (손에 든 아이템을 화폐로 등록, 이름 변경)
+# ==========================================
+currency:
+  # 메시지에 표시되는 화폐 이름 (예: "디디코인", "골드", "에메랄드")
+  name: "디디코인"
+
+  # 화폐로 사용할 아이템 종류 (Bukkit Material 이름)
+  # 예: SUNFLOWER, EMERALD, DIAMOND, GOLD_NUGGET, PAPER ...
+  material: SUNFLOWER
+
+  # true  : 플러그인이 지급한 '전용 화폐 아이템'만 돈으로 인정합니다. (위조 방지, 기본값)
+  # false : 위 material 아이템이면 바닐라 아이템이라도 전부 돈으로 인정합니다.
+  #         (예: material: EMERALD + require-tag: false → 일반 에메랄드가 곧 돈)
+  require-tag: true
+
+  # 아래 항목은 require-tag: true 일 때 지급되는 화폐 아이템의 모양입니다. (& 색코드 사용 가능)
+  item-name: "&e디디 코인"
+  item-lore:
+    - "&7서버의 공식 화폐입니다."
+
+  # 리소스팩용 CustomModelData (0 이면 사용 안 함)
+  custom-model-data: 0
+
+  # 게임 안에서 /admin → 화폐 설정 으로 등록한 화폐 아이템이 여기에 저장됩니다.
+  # 값이 있으면 위의 material / require-tag / item-* 설정보다 우선합니다.
+  # (다른 플러그인의 화폐 아이템을 그대로 쓰고 싶을 때 사용) /admin → 화폐 설정 쉬프트+우클릭으로 해제.

@@ -3,100 +3,207 @@
 # <ITEM_MATERIAL_NAME>:
 #   display-name: "아이템 한국어 이름"
 #   sell-amount: <판매에 필요한 아이템 개수>
-#   reward-amount: <보상으로 받을 다이아몬드 개수>
+#   reward-amount: <보상으로 받을 디디코인 개수>
 sales:
+  # --- 광물 ---
+  DIAMOND:
+    category: "광물"
+    display-name: "다이아몬드"
+    sell-amount: 1
+    reward-amount: 6
+  AMETHYST_SHARD:
+    category: "광물"
+    display-name: "자수정 조각" # 개당 4개 -> sell-amount: 4, reward-amount: 1
+    sell-amount: 1
+    reward-amount: 4
+
+  # --- 농작물 ---
   CARROT:
+    category: "농작물"
     display-name: "당근"
     sell-amount: 8
     reward-amount: 1
   POTATO:
+    category: "농작물"
     display-name: "감자"
     sell-amount: 8
     reward-amount: 1
   WHEAT:
+    category: "농작물"
     display-name: "밀"
-    sell-amount: 8
-    reward-amount: 2
+    sell-amount: 4
+    reward-amount: 1
   BEETROOT:
+    category: "농작물"
     display-name: "비트"
     sell-amount: 8
     reward-amount: 1
   DRIED_KELP:
+    category: "농작물"
     display-name: "말린 켈프"
     sell-amount: 16
     reward-amount: 1
   PUMPKIN:
+    category: "농작물"
     display-name: "호박"
-    sell-amount: 8
-    reward-amount: 2
+    sell-amount: 4
+    reward-amount: 1
   SUGAR_CANE:
+    category: "농작물"
     display-name: "사탕수수"
     sell-amount: 8
     reward-amount: 1
   NETHER_WART:
+    category: "농작물"
     display-name: "네더 사마귀"
     sell-amount: 8
     reward-amount: 1
   MELON:
+    category: "농작물"
     display-name: "수박"
     sell-amount: 8
     reward-amount: 2
+  SWEET_BERRIES:
+    category: "농작물"
+    display-name: "달콤한 열매"
+    sell-amount: 16
+    reward-amount: 1
+
+  # --- 어획물 ---
+  SALMON:
+    category: "어획물"
+    display-name: "연어"
+    sell-amount: 8
+    reward-amount: 1
+  COD:
+    category: "어획물"
+    display-name: "대구"
+    sell-amount: 8
+    reward-amount: 1
+  TROPICAL_FISH:
+    category: "어획물"
+    display-name: "열대어"
+    sell-amount: 4
+    reward-amount: 1
+  PUFFERFISH:
+    category: "어획물"
+    display-name: "복어"
+    sell-amount: 2
+    reward-amount: 1
 
 # 상점에서 구매할 수 있는 아이템 목록
 purchases:
+  minerals:
+    COAL:
+      material: COAL
+      display-name: "§8석탄 16개"
+      price: 1
+      amount: 16
+    COPPER_INGOT:
+      material: COPPER_INGOT
+      display-name: "§c구리 주괴 16개"
+      price: 1
+      amount: 16
+    IRON_INGOT:
+      material: IRON_INGOT
+      display-name: "§f철 주괴 16개"
+      price: 1
+      amount: 16
+    GOLD_INGOT:
+      material: GOLD_INGOT
+      display-name: "§e금 주괴 16개"
+      price: 4
+      amount: 16
+    REDSTONE:
+      material: REDSTONE
+      display-name: "§c레드스톤 가루 32개"
+      price: 1
+      amount: 32
+    LAPIS_LAZULI:
+      material: LAPIS_LAZULI
+      display-name: "§9청금석 32개"
+      price: 1
+      amount: 32
+    EMERALD:
+      material: EMERALD
+      display-name: "§a에메랄드"
+      price: 4
+      amount: 1
+    DIAMOND:
+      material: DIAMOND
+      display-name: "§b다이아몬드"
+      price: 8
+      amount: 1
+    QUARTZ:
+      material: QUARTZ
+      display-name: "§f네더 석영 16개"
+      price: 1
+      amount: 16
+
   enchantments:
     # --- 방어구 인챈트 ---
     PROTECTION_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b보호 IV"
       price: 40
       enchantments:
         - "PROTECTION:4"
     FIRE_PROTECTION_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b화염으로부터 보호 IV"
       price: 40
       enchantments:
         - "FIRE_PROTECTION:4"
     FEATHER_FALLING_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b가벼운 착지 IV"
       price: 40
       enchantments:
         - "FEATHER_FALLING:4"
     BLAST_PROTECTION_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b폭발로부터 보호 IV"
       price: 40
       enchantments:
         - "BLAST_PROTECTION:4"
     PROJECTILE_PROTECTION_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b발사체로부터 보호 IV"
       price: 40
       enchantments:
         - "PROJECTILE_PROTECTION:4"
     RESPIRATION_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b호흡 III"
       price: 40
       enchantments:
         - "RESPIRATION:3"
     AQUA_AFFINITY_1:
+      material: "ENCHANTED_BOOK"
       display-name: "§b친수성"
       price: 40
       enchantments:
         - "AQUA_AFFINITY:1"
     THORNS_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b가시 III"
       price: 40
       enchantments:
         - "THORNS:3"
     DEPTH_STRIDER_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b물갈퀴 III"
       price: 40
       enchantments:
         - "DEPTH_STRIDER:3"
     FROST_WALKER_2:
+      material: "ENCHANTED_BOOK"
       display-name: "§b차가운 걸음 II"
       price: 40
       enchantments:
         - "FROST_WALKER:2"
     SOUL_SPEED_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b영혼 가속 III"
       price: 40
       enchantments:
@@ -104,41 +211,49 @@ purchases:
 
     # --- 무기 인챈트 (검) ---
     SHARPNESS_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b날카로움 V"
       price: 40
       enchantments:
         - "SHARPNESS:5"
     KNOCKBACK_1:
+      material: "ENCHANTED_BOOK"
       display-name: "§b밀치기 I"
       price: 40
       enchantments:
         - "KNOCKBACK:1"
     SMITE_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b강타 V"
       price: 40
       enchantments:
         - "SMITE:5"
     BANE_OF_ARTHROPODS_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b살충 V"
       price: 40
       enchantments:
         - "BANE_OF_ARTHROPODS:5"
     KNOCKBACK_2:
+      material: "ENCHANTED_BOOK"
       display-name: "§b밀치기 II"
       price: 40
       enchantments:
         - "KNOCKBACK:2"
     FIRE_ASPECT_2:
+      material: "ENCHANTED_BOOK"
       display-name: "§b발화 II"
       price: 40
       enchantments:
         - "FIRE_ASPECT:2"
     LOOTING_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b약탈 III"
       price: 40
       enchantments:
         - "LOOTING:3"
     SWEEPING_EDGE_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b휩쓸기 III"
       price: 40
       enchantments:
@@ -146,16 +261,19 @@ purchases:
 
     # --- 도구 인챈트 ---
     EFFICIENCY_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b효율 V"
       price: 40
       enchantments:
         - "EFFICIENCY:5"
     SILK_TOUCH_1:
+      material: "ENCHANTED_BOOK"
       display-name: "§b섬세한 손길"
       price: 40
       enchantments:
         - "SILK_TOUCH:1"
     FORTUNE_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b행운 III"
       price: 40
       enchantments:
@@ -163,11 +281,13 @@ purchases:
 
     # --- 공용 인챈트 ---
     UNBREAKING_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b내구성 III"
       price: 40
       enchantments:
         - "UNBREAKING:3"
     MENDING:
+      material: "ENCHANTED_BOOK"
       display-name: "§b수선"
       price: 40
       enchantments:
@@ -175,6 +295,7 @@ purchases:
 
     # --- 활 인챈트 ---
     POWER_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b힘 V"
       price: 40
       enchantments:
@@ -182,6 +303,7 @@ purchases:
     PUNCH_2:
       display-name: "§b밀어내기 II"
       price: 40
+      material: "ENCHANTED_BOOK"
       enchantments:
         - "PUNCH:2"
     FLAME_1:
@@ -189,14 +311,17 @@ purchases:
       price: 40
       enchantments:
         - "FLAME:1"
+      material: "ENCHANTED_BOOK"
     INFINITY_1:
       display-name: "§b무한"
       price: 40
       enchantments:
         - "INFINITY:1"
+      material: "ENCHANTED_BOOK"
 
     # --- 쇠뇌 인챈트 ---
     MULTISHOT_1:
+      material: "ENCHANTED_BOOK"
       display-name: "§b다중 발사"
       price: 40
       enchantments:
@@ -204,6 +329,7 @@ purchases:
     PIERCING_4:
       display-name: "§b관통 IV"
       price: 40
+      material: "ENCHANTED_BOOK"
       enchantments:
         - "PIERCING:4"
     QUICK_CHARGE_3:
@@ -211,9 +337,11 @@ purchases:
       price: 40
       enchantments:
         - "QUICK_CHARGE:3"
+      material: "ENCHANTED_BOOK"
 
     # --- 삼지창 인챈트 ---
     IMPALING_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b찌르기 V"
       price: 40
       enchantments:
@@ -221,6 +349,7 @@ purchases:
     RIPTIDE_3:
       display-name: "§b급류 III"
       price: 40
+      material: "ENCHANTED_BOOK"
       enchantments:
         - "RIPTIDE:3"
     LOYALTY_3:
@@ -228,57 +357,100 @@ purchases:
       price: 40
       enchantments:
         - "LOYALTY:3"
+      material: "ENCHANTED_BOOK"
     CHANNELING_1:
       display-name: "§b집전"
       price: 40
       enchantments:
         - "CHANNELING:1"
+      material: "ENCHANTED_BOOK"
 
     # --- 1.21 메이스 인챈트 ---
     DENSITY_5:
+      material: "ENCHANTED_BOOK"
       display-name: "§b육중 V"
       price: 40
       enchantments:
         - "DENSITY:5"
     BREACH_4:
+      material: "ENCHANTED_BOOK"
       display-name: "§b격파 IV"
       price: 40
       enchantments:
         - "BREACH:4"
     WIND_BURST_3:
+      material: "ENCHANTED_BOOK"
       display-name: "§b돌풍 III"
       price: 40
       enchantments:
         - "WIND_BURST:3"
 
-  cpvp:
-    # --- 유틸리티 아이템 ---
-    ENDER_PEARL:
-      display-name: "§a엔더 진주"
+  cpvp: # cPvP 핵심 아이템
+    END_CRYSTAL:
+      display-name: "§d엔드 수정"
+      price: 12
+      amount: 1
+    OBSIDIAN:
+      display-name: "§8흑요석"
       price: 1
+      amount: 16
+    RESPAWN_ANCHOR:
+      display-name: "§5리스폰 정박기"
+      price: 24
+      amount: 1
+    GLOWSTONE:
+      display-name: "§e발광석"
+      price: 1
+      amount: 16
+    TOTEM_OF_UNDYING:
+      display-name: "§b불사의 토템"
+      price: 40
+      amount: 1
+
+  utility: # 유틸리티 아이템
+    ELYTRA:
+      material: ELYTRA
+      display-name: "§b겉날개"
+      price: 1000
+      amount: 1
+    FIREWORK_ROCKET:
+      material: FIREWORK_ROCKET
+      display-name: "§c폭죽 64개"
+      price: 20
+      amount: 64
+    ENDER_PEARL:
+      material: ENDER_PEARL
+      display-name: "§a엔더 진주 4개"
+      price: 4
       amount: 4
     ENDER_CHEST:
+      material: ENDER_CHEST
       display-name: "§5엔더 상자"
       price: 30
       amount: 1
     SHULKER_BOX:
+      material: SHULKER_BOX
       display-name: "§d셜커 상자"
       price: 20
       amount: 1
     NETHERITE_INGOT:
+      material: NETHERITE_INGOT
       display-name: "§8네더라이트 주괴"
       price: 100
       amount: 1
     GOLDEN_APPLE:
+      material: GOLDEN_APPLE
       display-name: "§e황금 사과"
       price: 2
       amount: 1
     ENCHANTED_GOLDEN_APPLE:
+      material: ENCHANTED_GOLDEN_APPLE
       display-name: "§d마법이 부여된 황금 사과"
       price: 100
       amount: 1
     EXPERIENCE_BOTTLE:
-      display-name: "§a경험치 병"
+      material: EXPERIENCE_BOTTLE
+      display-name: "§a경험치 병 64개"
       price: 16
       amount: 64
     STRENGTH_POTION:
@@ -297,52 +469,22 @@ purchases:
       potion-color: "76A4B8"
       potion-effects:
         - "SPEED:1800:1"
-    FIRE_RESISTANCE_POTION:
-      material: "POTION"
-      display-name: "§6화염 저항 포션"
-      price: 3
-      amount: 1
-      potion-color: "E49A3A"
-      potion-effects:
-        - "FIRE_RESISTANCE:9600:0"
-
-    # --- cPvP 아이템 ---
-    END_CRYSTAL:
-      display-name: "§d엔드 수정"
-      price: 20
-      amount: 1
-    OBSIDIAN:
-      display-name: "§8흑요석"
-      price: 1
-      amount: 1
-    RESPAWN_ANCHOR:
-      display-name: "§5리스폰 정박기"
-      price: 30
-      amount: 1
-    GLOWSTONE:
-      display-name: "§e발광석"
-      price: 1
-      amount: 4
-    TOTEM_OF_UNDYING:
-      display-name: "§b불사의 토템"
-      price: 40
-      amount: 1
 
   packages:
     REDSTONE_PACKAGE:
       display-name: "§c레드스톤 패키지"
       price: 100
-      gui-item: "REDSTONE"
+      material: "REDSTONE"
       lore: "§7다양한 레드스톤 아이템을 §e200개§7까지 골라 담으세요!"
     WOOD_PACKAGE:
       display-name: "§6나무 패키지"
       price: 100
-      gui-item: "OAK_LOG"
+      material: "OAK_LOG"
       lore: "§7모든 종류의 나무 아이템을 §e200개§7까지 골라 담으세요!"
     ARROW_PACKAGE:
       display-name: "§e화살 패키지"
       price: 100
-      gui-item: "ARROW"
+      material: "ARROW"
       lore: "§7모든 종류의 물약 화살을 §e200개§7까지 골라 담으세요!"
 
   kits:
@@ -358,7 +500,6 @@ purchases:
         - "DIAMOND_SWORD:1:{enchants:[SHARPNESS:5, FIRE_ASPECT:2]}"
         - "END_CRYSTAL:128"
         - "OBSIDIAN:128"
-        - "TOTEM_OF_UNDYING:8"
         - "EXPERIENCE_BOTTLE:64"
         - "ENDER_PEARL:32"
         - "GOLDEN_APPLE:64"
@@ -372,7 +513,6 @@ purchases:
         - "DIAMOND_LEGGINGS:1:{enchants:[BLAST_PROTECTION:4, UNBREAKING:3, MENDING:1]}"
         - "NETHERITE_BOOTS:1:{enchants:[PROTECTION:4, UNBREAKING:3, MENDING:1]}"
         - "NETHERITE_SWORD:1:{enchants:[SHARPNESS:5, FIRE_ASPECT:2, KNOCKBACK:1]}"
-        - "TOTEM_OF_UNDYING:12"
         - "ENDER_PEARL:48"
         - "END_CRYSTAL:192"
         - "OBSIDIAN:256"

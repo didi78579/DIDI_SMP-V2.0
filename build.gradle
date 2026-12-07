@@ -4,7 +4,28 @@ plugins {
 }
 
 group = 'cjs'
-version = '1.0-SNAPSHOT'
+version = '2.0'
+
+// ===================================================================
+//  빌드 대상 Minecraft 버전
+//   - 1.21 : Paper 1.21.x 서버용 (Java 21)
+//   - 26.3 : Paper 26.3 서버용 (Java 25)
+//  같은 소스 코드로 두 개의 jar 를 만듭니다.  →  ./gradlew buildAll
+//  결과물: build/dist/DIDI_SMP-2.0-1.21.jar, build/dist/DIDI_SMP-2.0-26.3.jar
+// ===================================================================
+def paper121 = 'io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT'
+def paper263 = 'io.papermc.paper:paper-api:26.3.build.273-stable'
+
+// 테스트 서버 자동 배포 (선택): 프로젝트 폴더에 deploy.properties 를 만들고 아래처럼 적으면
+// buildAll 때 jar 를 그 서버의 plugins 폴더로 복사합니다. (deploy.properties 는 git 에 올라가지 않습니다)
+//   deploy.121=C:/경로/1.21서버/plugins
+//   deploy.263=C:/경로/26.3서버/plugins
+def deployProps = new Properties()
+def deployFile = file('deploy.properties')
+if (deployFile.exists()) deployFile.withReader('UTF-8') { deployProps.load(it) }
+def deployDir121 = deployProps.getProperty('deploy.121') ? file(deployProps.getProperty('deploy.121')) : null
+def deployDir263 = deployProps.getProperty('deploy.263') ? file(deployProps.getProperty('deploy.263')) : null
+def distDir = layout.buildDirectory.dir('dist')
 
 repositories {
     mavenCentral()
@@ -14,47 +35,85 @@ repositories {
     }
 }
 
+// 26.3 용 소스셋: main 과 같은 소스/리소스를 사용하고 의존성과 Java 버전만 다릅니다.
+sourceSets {
+    mc263 {
+        java.srcDirs = sourceSets.main.java.srcDirs
+        resources.srcDirs = sourceSets.main.resources.srcDirs
+    }
+}
+
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
+    compileOnly(paper121)
+    mc263CompileOnly(paper263)
 }
 
 tasks {
     runServer {
-        // Configure the Minecraft version for our task.
-        // This is the only required configuration besides applying the plugin.
-        // Your plugin's jar (or shadowJar if present) will be used automatically.
         minecraftVersion("1.21")
     }
 }
 
-def targetJavaVersion = 21
 java {
-    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
-    sourceCompatibility = javaVersion
-    targetCompatibility = javaVersion
-    if (JavaVersion.current() < javaVersion) {
-        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
-    }
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-
-    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
-        options.release.set(targetJavaVersion)
-    }
 }
 
-processResources {
-    def props = [version: version]
-    inputs.properties props
-    filteringCharset 'UTF-8'
-    filesMatching('plugin.yml') {
+tasks.named('compileJava', JavaCompile) {
+    options.release.set(21)
+}
+
+tasks.named('compileMc263Java', JavaCompile) {
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release.set(25)
+}
+
+// plugin.yml 의 ${version}, ${apiVersion} 치환
+def configurePluginYml = { task, String apiVersion ->
+    def props = [version: project.version, apiVersion: apiVersion]
+    task.inputs.properties props
+    task.filteringCharset = 'UTF-8'
+    task.filesMatching('plugin.yml') {
         expand props
     }
 }
+processResources { configurePluginYml(it, '1.21') }
+processMc263Resources { configurePluginYml(it, '26.3') }
 
 tasks.jar {
-    archiveFileName = 'DIDI_SMP-1.0.jar'
-    destinationDirectory = file('C:\\Users\\CJS\\Documents\\ServerEngine\\servers\\server_804457076\\plugins')
+    archiveFileName = "DIDI_SMP-${project.version}-1.21.jar"
+    destinationDirectory = distDir
+}
+
+tasks.register('jarMc263', Jar) {
+    group = 'build'
+    description = 'Paper 26.3 용 jar 를 만듭니다.'
+    from sourceSets.mc263.output
+    archiveFileName = "DIDI_SMP-${project.version}-26.3.jar"
+    destinationDirectory = distDir
+}
+
+// jar 를 테스트 서버에 배포 (deploy.properties 에 경로가 있을 때만, 예전 DIDI_SMP jar 는 삭제하여 중복 로드를 막습니다)
+def registerDeploy = { String name, Object jarTask, File dir ->
+    tasks.register(name, Copy) {
+        group = 'build'
+        dependsOn jarTask
+        onlyIf { dir != null }
+        if (dir != null) {
+            doFirst { fileTree(dir) { include 'DIDI_SMP*.jar' }.each { it.delete() } }
+            from jarTask.flatMap { it.archiveFile }
+            into dir
+        }
+    }
+}
+registerDeploy('deploy121', tasks.named('jar'), deployDir121)
+registerDeploy('deploy263', tasks.named('jarMc263'), deployDir263)
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = '1.21 / 26.3 용 jar 를 모두 만들고, deploy.properties 가 있으면 테스트 서버에 배포합니다.'
+    dependsOn tasks.jar, tasks.jarMc263, tasks.deploy121, tasks.deploy263
 }

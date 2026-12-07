@@ -1,6 +1,7 @@
 package cjs.DIDI_SMP.listeners;
 
 import cjs.DIDI_SMP.managers.TeamManager;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -27,12 +28,10 @@ public class TeamListener implements Listener {
         Component viewTitle = event.getView().title();
         String plainTitle = PlainTextComponentSerializer.plainText().serialize(viewTitle);
 
-        // "팀 스토리지 - " 로 시작하는 인벤토리인지 확인
         if (plainTitle.startsWith("팀 스토리지 - ")) {
             String inventoryTeamName = plainTitle.substring("팀 스토리지 - ".length());
             String playerTeamName = teamManager.getTeam(player);
 
-            // 플레이어가 팀에 속해있지 않거나, 열려는 창고의 팀과 다른 팀이라면 이벤트를 취소
             if (playerTeamName == null || !playerTeamName.equals(inventoryTeamName)) {
                 event.setCancelled(true);
                 player.sendMessage(Component.text("자신이 속한 팀의 스토리지만 열 수 있습니다.", NamedTextColor.RED));
@@ -43,5 +42,13 @@ public class TeamListener implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         teamManager.updatePlayerDisplayName(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onPlayerChat(AsyncChatEvent event) {
+        Player player = event.getPlayer();
+        event.renderer((source, sourceDisplayName, message, viewer) ->
+                sourceDisplayName.append(Component.text(": ").append(message))
+        );
     }
 }

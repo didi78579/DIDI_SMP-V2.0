@@ -201,7 +201,8 @@ public class TeamCommands implements CommandExecutor, TabCompleter {
                     .append(Component.text("팀 ", NamedTextColor.GREEN))
                     .append(Component.text("[" + teamName + "]", color))
                     .append(Component.text(" 이(가) 성공적으로 생성되었습니다!", NamedTextColor.GREEN)));
-            // 생성 시 바로 가입은 createTeam 메소드에서 처리됨
+            teamManager.addPlayerToTeam(player, teamName); // 생성 후 바로 가입
+
         } else {
             player.sendMessage(Component.text("이미 존재하는 팀 이름이거나, 알 수 없는 오류가 발생했습니다.", NamedTextColor.RED));
         }

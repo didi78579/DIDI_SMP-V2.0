@@ -40,22 +40,23 @@ public class PackageListener implements Listener {
             if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
 
             // 수취 확인 버튼
-            if (clickedItem.getType() == Material.GREEN_WOOL && event.getSlot() == 53) {
+            if (clickedItem.getType() == Material.GREEN_WOOL && event.getSlot() == PackageManager.CONFIRM_SLOT) {
             packageManager.completeSelection(player);
             return;
         }
 
         // 상단: 아이템 목록 -> 하단: 선택 공간으로 아이템 복사
         if (event.getRawSlot() < 45) { // 1~5번째 줄(0-44)의 아이템을 선택할 수 있도록 수정
-            int amountToAdd = (event.getClick() == ClickType.SHIFT_LEFT) ? 64 : 1;
+            int amountToAdd = event.isShiftClick() ? clickedItem.getMaxStackSize() : 1;
             PackageManager.PackageSelectionState state = packageManager.getPlayerState(player); // PlayerPackageState -> PackageSelectionState
             if (state == null) return;
 
-            // 200개 제한 로직
+            // 담을 수 있는 최대 개수 제한 (패키지마다 설정 가능)
+            int maxItems = state.getMaxItems();
             int currentCount = state.getCurrentItemCount();
-            if (currentCount + amountToAdd > 256) {
-                amountToAdd = 256 - currentCount;
-                player.sendMessage("§e[패키지] §7최대 256개까지만 담을 수 있습니다.");
+            if (currentCount + amountToAdd > maxItems) {
+                amountToAdd = maxItems - currentCount;
+                player.sendMessage("§e[패키지] §7최대 " + maxItems + "개까지만 담을 수 있습니다.");
             }
             if (amountToAdd <= 0) return;
 
@@ -102,7 +103,8 @@ public class PackageListener implements Listener {
         // 플레이어가 패키지 선택 중에 GUI를 닫았다면, 선택을 취소하고 인벤토리를 복원합니다.
         // 단, 아이템 선택 GUI를 닫았을 경우에만 해당됩니다.
         // 단, completeSelection 이나 cancelSelection 에 의해 정상적으로 닫히는 경우는 제외해야 합니다.
-        if (packageManager.isPlayerSelecting(player) && event.getView().title().equals(Component.text("§c아이템 목록 (클릭하여 가져오기)"))) {
+        // (예전에는 레드스톤 패키지 창만 확인해서, 다른 패키지는 창을 닫아도 취소되지 않는 문제가 있었습니다)
+        if (packageManager.isPlayerSelecting(player) && event.getInventory().getHolder(false) instanceof PackageManager.SourceHolder) {
             // 약간의 딜레이를 주어 정상적인 종료인지 확인
             Bukkit.getScheduler().runTaskLater(packageManager.getPlugin(), () -> {
                 if (packageManager.isPlayerSelecting(player)) {

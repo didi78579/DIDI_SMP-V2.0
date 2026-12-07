@@ -1,9 +1,7 @@
 package cjs.DIDI_SMP;
 
 import cjs.DIDI_SMP.commands.BaseCommands;
-import cjs.DIDI_SMP.commands.ShopCommands;
 import cjs.DIDI_SMP.commands.AuctionCommands;
-import cjs.DIDI_SMP.commands.MoneyCommands;
 import cjs.DIDI_SMP.commands.TeamCommands;
 import cjs.DIDI_SMP.commands.TpaCommands;
 import cjs.DIDI_SMP.listeners.TeamListener;
@@ -40,15 +38,19 @@ public final class DIDI_SMP extends JavaPlugin {
     public void onEnable() {
         instance = this;
 
+        // 화폐 설정(config.yml) 로드 - 상점/경매장보다 먼저 로드되어야 합니다.
+        saveDefaultConfig();
+        cjs.DIDI_SMP.utils.CoinUtil.load(this);
+
         // 관리자(Manager) 클래스 초기화
-        // 기능 간 의존성이 있다면 순서가 중요합니다. (예: CombatManager가 TeamManager를 사용)
+        // 기능 간 의존성이 있다면 순서가 중요합니다. (예: TeamManager가 먼저 로드되어야 함)
+        this.teamManager = new TeamManager();
         this.tpaManager = new TpaManager(this);
         this.baseManager = new BaseManager(this);
-        this.teamManager = new TeamManager();
         this.combatManager = new CombatManager(this, teamManager);
         this.shopManager = new ShopManager(this);
         this.auctionManager = new AuctionManager(this);
-        this.packageManager = new PackageManager(this);
+        this.packageManager = new PackageManager(this, shopManager);
 
         // 커맨드 등록
         TpaCommands tpaCommands = new TpaCommands(tpaManager);
@@ -69,9 +71,22 @@ public final class DIDI_SMP extends JavaPlugin {
         getCommand("team").setTabCompleter(teamCommands);
         getCommand("ts").setExecutor(teamCommands);
 
-        getCommand("shop").setExecutor(new ShopCommands(shopManager));
-        getCommand("auction").setExecutor(new AuctionCommands(auctionManager));
-        getCommand("diamonds").setExecutor(new MoneyCommands());
+        // 관리자 메뉴 GUI (/admin)
+        cjs.DIDI_SMP.gui.SalesAdminGUI salesAdminGUI = new cjs.DIDI_SMP.gui.SalesAdminGUI(shopManager);
+        cjs.DIDI_SMP.gui.PurchaseAdminGUI purchaseAdminGUI = new cjs.DIDI_SMP.gui.PurchaseAdminGUI(shopManager);
+        cjs.DIDI_SMP.gui.KitAdminGUI kitAdminGUI = new cjs.DIDI_SMP.gui.KitAdminGUI(shopManager);
+        cjs.DIDI_SMP.gui.CategoryAdminGUI categoryAdminGUI = new cjs.DIDI_SMP.gui.CategoryAdminGUI(shopManager);
+        categoryAdminGUI.setTargets(salesAdminGUI, purchaseAdminGUI);
+        cjs.DIDI_SMP.gui.PackageAdminGUI packageAdminGUI = new cjs.DIDI_SMP.gui.PackageAdminGUI(shopManager, packageManager);
+        cjs.DIDI_SMP.gui.AdminHubGUI adminHubGUI = new cjs.DIDI_SMP.gui.AdminHubGUI(shopManager, salesAdminGUI, purchaseAdminGUI, kitAdminGUI, packageAdminGUI);
+        cjs.DIDI_SMP.commands.AdminCommands adminCommands = new cjs.DIDI_SMP.commands.AdminCommands(adminHubGUI, shopManager);
+        getCommand("admin").setExecutor(adminCommands);
+        getCommand("admin").setTabCompleter(adminCommands);
+        // 마켓: 판매 · 구매 · 경매장 통합 (/market, /m)
+        cjs.DIDI_SMP.commands.MarketCommand marketCommand = new cjs.DIDI_SMP.commands.MarketCommand(shopManager, new AuctionCommands(auctionManager));
+        getCommand("market").setExecutor(marketCommand);
+        getCommand("market").setTabCompleter(marketCommand);
+        getCommand("account").setExecutor(new cjs.DIDI_SMP.commands.AccountCommand());
 
         // 이벤트 리스너 등록
         getServer().getPluginManager().registerEvents(new CombatListener(combatManager), this);
@@ -79,14 +94,22 @@ public final class DIDI_SMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TeamListener(teamManager), this);
         getServer().getPluginManager().registerEvents(new AuctionListener(auctionManager), this);
         getServer().getPluginManager().registerEvents(new PackageListener(packageManager), this);
+        getServer().getPluginManager().registerEvents(new cjs.DIDI_SMP.listeners.SalesAdminListener(salesAdminGUI), this);
+        getServer().getPluginManager().registerEvents(purchaseAdminGUI, this);
+        getServer().getPluginManager().registerEvents(kitAdminGUI, this);
+        getServer().getPluginManager().registerEvents(packageAdminGUI, this);
+        getServer().getPluginManager().registerEvents(categoryAdminGUI, this);
+        getServer().getPluginManager().registerEvents(adminHubGUI, this);
+        getServer().getPluginManager().registerEvents(new cjs.DIDI_SMP.gui.ChatInput(), this);
 
         getLogger().info("DIDI_SMP 플러그인이 성공적으로 활성화되었습니다.");
     }
 
     @Override
     public void onDisable() {
-        // 서버 종료 시 모든 팀 창고 데이터를 파일에 저장합니다.
+        // 서버 종료 시 모든 데이터를 파일에 저장합니다.
         if (teamManager != null) {
+            teamManager.saveTeams();
             teamManager.saveAllWarehouses();
         }
         if (shopManager != null) shopManager.saveSalesData();

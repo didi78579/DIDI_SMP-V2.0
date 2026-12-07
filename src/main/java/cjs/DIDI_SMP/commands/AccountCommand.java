@@ -1,5 +1,6 @@
 package cjs.DIDI_SMP.commands;
 
+import cjs.DIDI_SMP.utils.CoinUtil;
 import cjs.DIDI_SMP.utils.PaymentUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -9,7 +10,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-public class MoneyCommands implements CommandExecutor {
+/**
+ * /account : 현재 가진 돈(인벤토리 + 셜커 상자 안의 화폐)을 확인합니다.
+ */
+public class AccountCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
@@ -18,9 +22,9 @@ public class MoneyCommands implements CommandExecutor {
             return true;
         }
 
-        long totalDiamonds = PaymentUtil.getTotalDiamondValue(player);
-        player.sendMessage(Component.text("현재 보유 중인 다이아몬드: ", NamedTextColor.GREEN)
-                .append(Component.text(totalDiamonds + "개", NamedTextColor.AQUA)));
+        long total = PaymentUtil.getTotalCoinValue(player);
+        player.sendMessage(Component.text("현재 보유 중인 " + CoinUtil.name() + ": ", NamedTextColor.GREEN)
+                .append(Component.text(total + "개", NamedTextColor.AQUA)));
         return true;
     }
 }

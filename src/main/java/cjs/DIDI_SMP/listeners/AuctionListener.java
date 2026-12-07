@@ -1,6 +1,7 @@
 package cjs.DIDI_SMP.listeners;
 
 import cjs.DIDI_SMP.managers.AuctionManager;
+import cjs.DIDI_SMP.utils.CoinUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -31,7 +32,6 @@ public class AuctionListener implements Listener {
 
         Component viewTitle = event.getView().title();
 
-        // 각 경매장 GUI에 맞는 핸들러를 호출합니다.
         if (viewTitle.equals(AuctionManager.AUCTION_MAIN_TITLE)) {
             event.setCancelled(true);
             handleMainAuctionClick(event, player);
@@ -44,67 +44,10 @@ public class AuctionListener implements Listener {
         }
     }
 
-    /**
-     * 메인 경매장 GUI의 클릭 이벤트를 처리합니다.
-     */
     private void handleMainAuctionClick(InventoryClickEvent event, Player player) {
         ItemStack clickedItem = event.getCurrentItem();
         if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
 
-        // '뒤로 가기' 버튼은 메인 GUI에 없으므로 별도 처리가 필요 없습니다.
-
-        // 페이지 정보 파싱
-        ItemStack pageItem = event.getInventory().getItem(49);
-        int currentPage = 1;
-        if (pageItem != null && pageItem.getType() == Material.PAPER) {
-            try {
-                String pageStr = PlainTextComponentSerializer.plainText().serialize(pageItem.displayName()).replaceAll("[^0-9]", "");
-                currentPage = Integer.parseInt(pageStr);
-            } catch (NumberFormatException ignored) {
-                // 페이지 파싱 실패 시 기본값 1 사용
-            }
-        }
-
-        // 컨트롤 버튼 처리
-        switch (clickedItem.getType()) {
-            case OAK_SIGN: // 판매하기
-                player.closeInventory();
-                player.sendMessage(
-                        Component.text("§e[경매장] §f손에 든 아이템을 판매하려면 아래 텍스트를 클릭한 후, 채팅창에 가격을 입력하세요.")
-                                .append(Component.newline())
-                                .append(Component.text("§a§l[ /auction sell <가격> ]")
-                                        .hoverEvent(HoverEvent.showText(Component.text("클릭하여 명령어 자동 완성")))
-                                        .clickEvent(ClickEvent.suggestCommand("/auction sell ")))
-                );
-                break;
-            case ARROW: // 페이지 넘기기
-                String buttonName = PlainTextComponentSerializer.plainText().serialize(clickedItem.displayName());
-                if (buttonName.contains("이전")) {
-                    player.performCommand("auction " + (currentPage - 1));
-                } else if (buttonName.contains("다음")) {
-                    player.performCommand("auction " + (currentPage + 1));
-                }
-                break;
-            case ENDER_CHEST: // 내 판매 물품
-                player.performCommand("auction listings");
-                break;
-            default:
-                // 일반 아이템 좌클릭 시 구매 정보 표시
-                if (event.isLeftClick()) {
-                    handleItemInfo(player, clickedItem);
-                }
-                break;
-        }
-    }
-
-    /**
-     * '내 판매 물품' GUI의 클릭 이벤트를 처리합니다.
-     */
-    private void handleMyItemsClick(InventoryClickEvent event, Player player) {
-        ItemStack clickedItem = event.getCurrentItem();
-        if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
-
-        // 페이지 정보 파싱
         ItemStack pageItem = event.getInventory().getItem(49);
         int currentPage = 1;
         if (pageItem != null && pageItem.getType() == Material.PAPER) {
@@ -114,24 +57,76 @@ public class AuctionListener implements Listener {
             } catch (NumberFormatException ignored) {}
         }
 
-        // 페이지 넘기기 버튼
+        // 0~44 칸은 등록된 물품입니다. (물품이 표지판/화살 등이어도 버튼으로 오작동하지 않도록)
+        if (event.getRawSlot() < 45) {
+            if (event.isLeftClick()) handleItemInfo(player, clickedItem);
+            return;
+        }
+        if (event.getRawSlot() >= event.getView().getTopInventory().getSize()) return;
+        if (event.getRawSlot() == AuctionManager.MAIN_BACK_SLOT) {
+            player.performCommand("market");
+            return;
+        }
+
+        switch (clickedItem.getType()) {
+            case OAK_SIGN:
+                player.closeInventory();
+                player.sendMessage(
+                        Component.text("§e[경매장] §f손에 든 아이템을 판매하려면 아래 텍스트를 클릭한 후, 채팅창에 가격을 입력하세요.")
+                                .append(Component.newline())
+                                .append(Component.text("§a§l[ /m auction sell <가격> ]")
+                                        .hoverEvent(HoverEvent.showText(Component.text("클릭하여 명령어 자동 완성")))
+                                        .clickEvent(ClickEvent.suggestCommand("/m auction sell ")))
+                );
+                break;
+            case ARROW:
+                String buttonName = PlainTextComponentSerializer.plainText().serialize(clickedItem.displayName());
+                if (buttonName.contains("이전")) {
+                    player.performCommand("market auction " + (currentPage - 1));
+                } else if (buttonName.contains("다음")) {
+                    player.performCommand("market auction " + (currentPage + 1));
+                }
+                break;
+            case ENDER_CHEST:
+                player.performCommand("market auction listings");
+                break;
+            default:
+                if (event.isLeftClick()) {
+                    handleItemInfo(player, clickedItem);
+                }
+                break;
+        }
+    }
+
+    private void handleMyItemsClick(InventoryClickEvent event, Player player) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
+
+        ItemStack pageItem = event.getInventory().getItem(49);
+        int currentPage = 1;
+        if (pageItem != null && pageItem.getType() == Material.PAPER) {
+            try {
+                String pageStr = PlainTextComponentSerializer.plainText().serialize(pageItem.displayName()).replaceAll("[^0-9]", "");
+                currentPage = Integer.parseInt(pageStr);
+            } catch (NumberFormatException ignored) {}
+        }
+
         if (clickedItem.getType() == Material.ARROW) {
             String buttonName = PlainTextComponentSerializer.plainText().serialize(clickedItem.displayName());
             if (buttonName.contains("이전")) {
-                player.performCommand("auction listings " + (currentPage - 1));
+                player.performCommand("market auction listings " + (currentPage - 1));
             } else if (buttonName.contains("다음")) {
-                player.performCommand("auction listings " + (currentPage + 1));
+                player.performCommand("market auction listings " + (currentPage + 1));
             }
             return;
         }
 
-        // 컨트롤 버튼 처리
         if (clickedItem.getType() == Material.BOOK) {
-            player.performCommand("auction history");
+            player.performCommand("market auction history");
             return;
         }
         if (clickedItem.getType() == Material.BARRIER) {
-            player.performCommand("auction");
+            player.performCommand("market auction");
             return;
         }
 
@@ -140,29 +135,24 @@ public class AuctionListener implements Listener {
 
         String shortId = listingIdStr.substring(0, 8);
 
-        if (event.getClick() == ClickType.RIGHT) { // 우클릭: 회수
-            player.performCommand("auction cancel " + shortId);
-            // 명령어 실행 후 GUI를 자동으로 갱신하려면 AuctionCommands에서 처리해야 합니다.
-        } else if (event.getClick() == ClickType.LEFT) { // 좌클릭: 가격 변경
+        if (event.getClick() == ClickType.RIGHT) {
+            player.performCommand("market auction cancel " + shortId);
+        } else if (event.getClick() == ClickType.LEFT) {
             player.closeInventory();
             player.sendMessage(
                     Component.text("§e[경매장] §f물품의 새 가격을 설정하려면 아래 텍스트를 클릭한 후, 채팅창에 가격을 입력하세요.")
                             .append(Component.newline())
-                            .append(Component.text("§a§l[ /auction price " + shortId + " <가격> ]")
+                            .append(Component.text("§a§l[ /m auction price " + shortId + " <가격> ]")
                                     .hoverEvent(HoverEvent.showText(Component.text("클릭하여 명령어 자동 완성")))
-                                    .clickEvent(ClickEvent.suggestCommand("/auction price " + shortId + " ")))
+                                    .clickEvent(ClickEvent.suggestCommand("/m auction price " + shortId + " ")))
             );
         }
     }
 
-    /**
-     * '판매 내역' GUI의 클릭 이벤트를 처리합니다.
-     */
     private void handleSalesHistoryClick(InventoryClickEvent event, Player player) {
         ItemStack clickedItem = event.getCurrentItem();
         if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
 
-        // 페이지 정보 파싱
         ItemStack pageItem = event.getInventory().getItem(49);
         int currentPage = 1;
         if (pageItem != null && pageItem.getType() == Material.PAPER) {
@@ -172,30 +162,23 @@ public class AuctionListener implements Listener {
             } catch (NumberFormatException ignored) {}
         }
 
-        switch (clickedItem.getType()) {
-            case ARROW: // 페이지 넘기기
-                String buttonName = PlainTextComponentSerializer.plainText().serialize(clickedItem.displayName());
-                if (buttonName.contains("이전")) {
-                    player.performCommand("auction history " + (currentPage - 1));
-                } else if (buttonName.contains("다음")) {
-                    player.performCommand("auction history " + (currentPage + 1));
-                }
-                break;
-            case BARRIER: // 뒤로가기 -> '내 판매 물품'으로
-                player.performCommand("auction listings");
-                break;
-            case DIAMOND: // 정산 아이템
-                String saleIdStr = clickedItem.getItemMeta().getPersistentDataContainer().get(AuctionManager.AUCTION_ITEM_ID_KEY, PersistentDataType.STRING);
-                if (saleIdStr != null) {
-                    player.performCommand("auction claim " + saleIdStr.substring(0, 8));
-                }
-                break;
+        if (clickedItem.getType() == Material.ARROW) {
+            String buttonName = PlainTextComponentSerializer.plainText().serialize(clickedItem.displayName());
+            if (buttonName.contains("이전")) {
+                player.performCommand("market auction history " + (currentPage - 1));
+            } else if (buttonName.contains("다음")) {
+                player.performCommand("market auction history " + (currentPage + 1));
+            }
+        } else if (clickedItem.getType() == Material.BARRIER) {
+            player.performCommand("market auction listings");
+        } else if (clickedItem.hasItemMeta()) {
+            String saleIdStr = clickedItem.getItemMeta().getPersistentDataContainer().get(AuctionManager.AUCTION_ITEM_ID_KEY, PersistentDataType.STRING);
+            if (saleIdStr != null) {
+                player.performCommand("market auction claim " + saleIdStr.substring(0, 8));
+            }
         }
     }
 
-    /**
-     * 경매장 아이템 클릭 시 채팅창에 구매 확인 메시지를 보냅니다.
-     */
     private void handleItemInfo(Player player, ItemStack clickedItem) {
         String listingIdStr = clickedItem.getItemMeta().getPersistentDataContainer().get(AuctionManager.AUCTION_ITEM_ID_KEY, PersistentDataType.STRING);
         if (listingIdStr == null) return;
@@ -211,11 +194,11 @@ public class AuctionListener implements Listener {
                 .append(Component.newline())
                 .append(Component.text("  §f아이템: ").append(clickedItem.displayName().hoverEvent(clickedItem.asHoverEvent())))
                 .append(Component.newline())
-                .append(Component.text("  §f가격: §b" + auctionItem.price() + " 다이아"))
+                .append(Component.text("  §f가격: §b" + CoinUtil.format(auctionItem.price())))
                 .append(Component.newline())
                 .append(Component.text("  §a§l[구매하기]")
                         .hoverEvent(HoverEvent.showText(Component.text("클릭하여 구매를 확정합니다.")))
-                        .clickEvent(ClickEvent.runCommand("/auction buy " + listingIdStr.substring(0, 8))))
+                        .clickEvent(ClickEvent.runCommand("/m auction buy " + listingIdStr.substring(0, 8))))
         );
     }
 }

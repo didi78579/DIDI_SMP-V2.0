@@ -49,9 +49,16 @@ public class ItemBuilder {
         return this;
     }
 
+    public ItemBuilder withLore(List<String> lines) {
+        for (String line : lines) {
+            lore.add(Component.text(line).decoration(TextDecoration.ITALIC, false));
+        }
+        return this;
+    }
+
     public ItemBuilder withPrice(int price) {
         lore.add(Component.text("")); // 구매 상점을 위한 공백 한 줄 추가
-        lore.add(Component.text("§f가격: §e" + price + " 다이아").decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("§f가격: §e" + CoinUtil.format(price)).decoration(TextDecoration.ITALIC, false));
         return this;
     }
 

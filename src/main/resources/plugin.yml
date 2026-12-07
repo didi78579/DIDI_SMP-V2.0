@@ -1,7 +1,7 @@
 name: DIDI_SMP
-version: '1.0'
+version: '${version}'
 main: cjs.DIDI_SMP.DIDI_SMP
-api-version: '1.21'
+api-version: '${apiVersion}'
 author: CJS
 description: DIDI 약탈서버 플러그인
 commands:
@@ -26,15 +26,21 @@ commands:
   team:
     description: 팀을 관리합니다.
     usage: /team <create|invite|join|leave|disband|storage> [이름]
-  shop:
-    description: 상점을 엽니다.
-    usage: /shop
-  auction:
-    description: 경매장을 엽니다.
-    usage: /auction
+  market:
+    description: 마켓을 엽니다. (판매 / 구매 / 경매장)
+    usage: /market [auction [sell <가격>|listings|history]]
+    aliases: [m]
   ts:
     description: 팀 스토리지를 엽니다.
     usage: /ts
-  diamonds:
-    description: 현재 보유한 다이아몬드의 총 개수를 확인합니다.
-    usage: /diamonds
+  account:
+    description: 현재 보유한 돈을 확인합니다.
+    usage: /account
+  admin:
+    description: 관리자 메뉴(판매 물품 / 구매 상품 / 킷 / 패키지 / 화폐 설정)를 엽니다.
+    usage: /admin [reload]
+    permission: didismp.admin
+permissions:
+  didismp.admin:
+    description: DIDI_SMP 관리자 명령어 (/admin)
+    default: op

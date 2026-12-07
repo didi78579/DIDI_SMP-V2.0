@@ -1,9 +1,8 @@
 package cjs.DIDI_SMP.commands;
 
 import cjs.DIDI_SMP.managers.AuctionManager;
+import cjs.DIDI_SMP.utils.CoinUtil;
 import cjs.DIDI_SMP.utils.PaymentUtil;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
@@ -14,7 +13,6 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
-import java.util.UUID;
 
 public class AuctionCommands implements CommandExecutor {
 
@@ -32,7 +30,6 @@ public class AuctionCommands implements CommandExecutor {
         }
 
         if (args.length == 0) {
-            // 경매장 GUI의 첫 페이지를 엽니다.
             player.openInventory(auctionManager.getAuctionGUI(1));
             return true;
         }
@@ -75,7 +72,7 @@ public class AuctionCommands implements CommandExecutor {
 
     private void handleSellCommand(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§c사용법: /auction sell <가격>");
+            player.sendMessage("§c사용법: /m auction sell <가격>");
             return;
         }
 
@@ -93,8 +90,8 @@ public class AuctionCommands implements CommandExecutor {
             }
 
             auctionManager.addListing(player, itemInHand.clone(), price);
-            player.getInventory().setItemInMainHand(null); // 손에 든 아이템 제거
-            player.sendMessage("§a물품을 경매장에 등록했습니다. (가격: " + price + " 다이아)");
+            player.getInventory().setItemInMainHand(null);
+            player.sendMessage("§a물품을 경매장에 등록했습니다. (가격: " + CoinUtil.format(price) + ")");
 
         } catch (NumberFormatException e) {
             player.sendMessage("§c올바른 가격(숫자)을 입력해주세요.");
@@ -103,7 +100,7 @@ public class AuctionCommands implements CommandExecutor {
 
     private void handleBuyCommand(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§c사용법: /auction buy <ID>");
+            player.sendMessage("§c사용법: /m auction buy <ID>");
             return;
         }
         String shortId = args[1];
@@ -119,29 +116,27 @@ public class AuctionCommands implements CommandExecutor {
 
         AuctionManager.AuctionItem auctionItem = itemToBuy.get();
 
-        if (PaymentUtil.getTotalDiamondValue(player) < auctionItem.price()) {
-            player.sendMessage("§c다이아몬드가 부족합니다.");
+        if (PaymentUtil.getTotalCoinValue(player) < auctionItem.price()) {
+            player.sendMessage("§c" + CoinUtil.name() + "이(가) 부족합니다.");
             return;
         }
 
-        // 구매 성공
-        PaymentUtil.consumeDiamonds(player, auctionItem.price());
+        PaymentUtil.consumeCoins(player, auctionItem.price());
         player.getInventory().addItem(auctionItem.item());
         auctionManager.removeListing(auctionItem.listingId());
         auctionManager.addCompletedSale(auctionItem.seller(), player.getName(), auctionItem.item(), auctionItem.price());
 
         player.sendMessage("§a물품을 성공적으로 구매했습니다.");
 
-        // 판매자에게 알림
         Player seller = Bukkit.getPlayer(auctionItem.seller());
         if (seller != null && seller.isOnline()) {
-            seller.sendMessage("§a[경매장] §f당신이 등록한 물품이 §e" + player.getName() + "§f님에게 판매되었습니다. §a/auction history§f로 정산해주세요.");
+            seller.sendMessage("§a[경매장] §f당신이 등록한 물품이 §e" + player.getName() + "§f님에게 판매되었습니다. §a/m auction history§f로 정산해주세요.");
         }
     }
 
     private void handleCancelCommand(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§c사용법: /auction cancel <ID>");
+            player.sendMessage("§c사용법: /m auction cancel <ID>");
             return;
         }
         String shortId = args[1];
@@ -159,13 +154,13 @@ public class AuctionCommands implements CommandExecutor {
         if (removedItem != null) {
             player.getInventory().addItem(removedItem.item());
             player.sendMessage("§a물품 판매를 취소하고 회수했습니다.");
-            player.openInventory(auctionManager.getMyItemsGUI(player, 1)); // GUI 갱신
+            player.openInventory(auctionManager.getMyItemsGUI(player, 1));
         }
     }
 
     private void handleClaimCommand(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§c사용법: /auction claim <ID>");
+            player.sendMessage("§c사용법: /m auction claim <ID>");
             return;
         }
         String shortId = args[1];
@@ -181,15 +176,15 @@ public class AuctionCommands implements CommandExecutor {
 
         AuctionManager.CompletedSale sale = saleToClaim.get();
         if (auctionManager.claimSale(player.getUniqueId(), sale.saleId())) {
-            player.getInventory().addItem(new ItemStack(Material.DIAMOND, (int) sale.price()));
-            player.sendMessage("§a" + sale.price() + " 다이아를 정산받았습니다.");
-            player.openInventory(auctionManager.getSalesHistoryGUI(player, 1)); // GUI 갱신
+            CoinUtil.giveCoins(player, sale.price());
+            player.sendMessage("§a" + CoinUtil.format(sale.price()) + "을(를) 정산받았습니다.");
+            player.openInventory(auctionManager.getSalesHistoryGUI(player, 1));
         }
     }
 
     private void handlePriceCommand(Player player, String[] args) {
         if (args.length < 3) {
-            player.sendMessage("§c사용법: /auction price <ID> <새로운 가격>");
+            player.sendMessage("§c사용법: /m auction price <ID> <새로운 가격>");
             return;
         }
         String shortId = args[1];
@@ -215,7 +210,7 @@ public class AuctionCommands implements CommandExecutor {
         }
 
         auctionManager.updatePrice(itemToUpdate.get().listingId(), newPrice);
-        player.sendMessage("§a물품의 가격을 " + newPrice + " 다이아로 변경했습니다.");
-        player.openInventory(auctionManager.getMyItemsGUI(player, 1)); // GUI 갱신
+        player.sendMessage("§a물품의 가격을 " + CoinUtil.format(newPrice) + "(으)로 변경했습니다.");
+        player.openInventory(auctionManager.getMyItemsGUI(player, 1));
     }
 }

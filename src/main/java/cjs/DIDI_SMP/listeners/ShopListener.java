@@ -2,11 +2,11 @@ package cjs.DIDI_SMP.listeners;
 
 import cjs.DIDI_SMP.managers.ShopManager;
 import cjs.DIDI_SMP.managers.PackageManager;
+import cjs.DIDI_SMP.utils.CoinUtil;
 import cjs.DIDI_SMP.utils.ItemBuilder;
 import cjs.DIDI_SMP.utils.InventoryUtil;
 import cjs.DIDI_SMP.utils.PaymentUtil;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
@@ -15,10 +15,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.List;
 import java.util.Map;
 
 public class ShopListener implements Listener {
@@ -33,85 +33,87 @@ public class ShopListener implements Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        // 클릭한 GUI의 제목을 가져옵니다.
         Component viewTitle = event.getView().title();
         Player player = (Player) event.getWhoClicked();
 
-        // 메인 상점 GUI에서의 동작
         if (viewTitle.equals(ShopManager.MAIN_SHOP_TITLE)) {
             handleMainShopClick(event, player);
-        }
-        // 판매 상점 GUI에서의 동작
-        else if (viewTitle.equals(ShopManager.SALES_SHOP_TITLE)) {
+        } else if (viewTitle.equals(ShopManager.SALES_MAIN_TITLE)) {
             handleSalesShopClick(event, player);
-        }
-        // 마법부여 상점 GUI에서의 동작
-        else if (viewTitle.equals(ShopManager.ENCHANT_SHOP_TITLE)) {
-            handlePurchaseClick(event, player);
-        }
-        // cPvP 상점 GUI에서의 동작
-        else if (viewTitle.equals(ShopManager.CPVP_SHOP_TITLE)) {
-            handlePurchaseClick(event, player);
-        }
-        // 킷 상점 GUI에서의 동작
-        else if (viewTitle.equals(ShopManager.KITS_SHOP_TITLE)) {
+        } else if (viewTitle.equals(ShopManager.KITS_SHOP_TITLE)) {
             handleKitPurchaseClick(event, player);
-        }
-        // 패키지 상점 GUI에서의 동작
-        else if (viewTitle.equals(ShopManager.PACKAGE_SHOP_TITLE)) {
+        } else if (viewTitle.equals(ShopManager.PACKAGE_SHOP_TITLE)) {
             handlePackageShopClick(event, player);
+        } else if (viewTitle.equals(ShopManager.MARKET_SHOP_TITLE)) {
+            handleMarketShopClick(event, player);
+        } else if (event.getView().getTopInventory().getHolder(false) instanceof ShopManager.PurchaseCategoryHolder) { // 구매 카테고리 상품 화면
+            handlePurchaseClick(event, player);
+        } else if (PlainTextComponentSerializer.plainText().serialize(viewTitle).startsWith(PlainTextComponentSerializer.plainText().serialize(ShopManager.SALES_CATEGORY_TITLE))) {
+            handleSalesCategoryClick(event, player);
         }
-        // 다른 상점들에 대한 핸들러도 여기에 추가할 수 있습니다.
     }
 
-    /**
-     * 메인 상점(카테고리 선택) GUI 클릭 이벤트를 처리합니다.
-     */
     private void handleMainShopClick(InventoryClickEvent event, Player player) {
-        event.setCancelled(true); // 아이템을 가져가지 못하게 막습니다.
-
+        event.setCancelled(true);
         ItemStack clickedItem = event.getCurrentItem();
 
         if (clickedItem == null || clickedItem.getType() == Material.AIR) {
             return;
         }
 
-        // 클릭한 아이템의 종류에 따라 다른 상점을 열어줍니다.
-        switch (clickedItem.getType()) {
-            case DIAMOND:
-                player.openInventory(shopManager.getSalesShopInventory());
-                break;
-            case ENCHANTING_TABLE:
-                player.openInventory(shopManager.getEnchantShopInventory());
-                break;
-            case BUNDLE: // 패키지
-                player.openInventory(shopManager.getPackageShopInventory());
-                break;
-            case END_CRYSTAL:
-                player.openInventory(shopManager.getCpvpShopInventory());
-                break;
-            case NETHER_STAR:
-                player.openInventory(shopManager.getKitsShopInventory());
-                break;
-            default:
-                break;
+        // 아이템 종류가 아닌 슬롯 번호로 구분합니다. (화폐 아이콘은 설정에 따라 바뀜)
+        switch (event.getRawSlot()) {
+            case ShopManager.MAIN_SLOT_SALES -> player.openInventory(shopManager.getSalesShopInventory());
+            case ShopManager.MAIN_SLOT_BUY -> player.openInventory(shopManager.getMarketShopInventory());
+            case ShopManager.MAIN_SLOT_AUCTION -> player.performCommand("market auction");
+            default -> { }
         }
     }
 
-    /**
-     * 판매 상점 GUI 클릭 이벤트를 처리합니다. (아이템 판매 로직)
-     */
     private void handleSalesShopClick(InventoryClickEvent event, Player player) {
         ItemStack clickedItem = event.getCurrentItem();
         if (handleBackButton(event, player, clickedItem)) return;
 
-        event.setCancelled(true); // 아이템을 가져가지 못하게 막습니다.
+        event.setCancelled(true);
 
         if (clickedItem == null || clickedItem.getType() == Material.AIR || !clickedItem.hasItemMeta()) {
             return;
         }
 
-        // NBT 태그에서 아이템 ID를 읽어옴
+        String category = clickedItem.getItemMeta().getPersistentDataContainer().get(ShopManager.SHOP_CATEGORY_KEY, PersistentDataType.STRING);
+        if (category != null) {
+            Inventory categoryInventory = shopManager.getSalesCategoryInventory(category);
+            if (categoryInventory != null) {
+                player.openInventory(categoryInventory);
+            }
+        }
+    }
+
+    private void handleMarketShopClick(InventoryClickEvent event, Player player) {
+        event.setCancelled(true);
+        ItemStack clickedItem = event.getCurrentItem();
+        if (handleBackButton(event, player, clickedItem)) return;
+        if (clickedItem == null || clickedItem.getType() == Material.AIR) return;
+
+        if (event.getRawSlot() >= event.getView().getTopInventory().getSize() || !clickedItem.hasItemMeta()) return;
+        String target = clickedItem.getItemMeta().getPersistentDataContainer().get(ShopManager.SHOP_CATEGORY_KEY, PersistentDataType.STRING);
+        if (target == null) return;
+        if (target.equals(ShopManager.TARGET_KITS)) {
+            player.openInventory(shopManager.getKitsShopInventory());
+        } else if (target.equals(ShopManager.TARGET_PACKAGES)) {
+            player.openInventory(shopManager.getPackageShopInventory());
+        } else if (target.startsWith(ShopManager.TARGET_BUY_PREFIX)) {
+            Inventory inv = shopManager.getPurchaseCategoryInventory(target.substring(ShopManager.TARGET_BUY_PREFIX.length()));
+            if (inv != null) player.openInventory(inv);
+        }
+    }
+
+    private void handleSalesCategoryClick(InventoryClickEvent event, Player player) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (handleBackButton(event, player, clickedItem)) return;
+        event.setCancelled(true);
+        if (clickedItem == null || clickedItem.getType() == Material.AIR || !clickedItem.hasItemMeta()) return;
+
         String itemId = clickedItem.getItemMeta().getPersistentDataContainer().get(ShopManager.SHOP_ITEM_ID_KEY, PersistentDataType.STRING);
         if (itemId == null) return;
 
@@ -125,12 +127,10 @@ public class ShopListener implements Listener {
             return;
         }
 
-        // 실시간으로 변동되는 요구량 계산
         final int requiredAmount = shopManager.calculateRequiredAmount(material, itemInfo.sellAmount());
         final int rewardUnit = itemInfo.rewardAmount();
 
         if (event.isShiftClick()) {
-            // 쉬프트 클릭: 전부 판매
             int totalCount = InventoryUtil.countItems(player, material);
             if (totalCount < requiredAmount) {
                 player.sendMessage("§c아이템이 부족합니다. §7(" + itemInfo.displayName() + " " + requiredAmount + "개 필요)");
@@ -142,44 +142,40 @@ public class ShopListener implements Listener {
             int totalRewardAmount = setsToSell * rewardUnit;
 
             InventoryUtil.removeItems(player, material, totalSellAmount);
-            shopManager.recordSale(material, totalSellAmount); // 판매량 기록
-            player.getInventory().addItem(new ItemStack(Material.DIAMOND, totalRewardAmount));
+            shopManager.recordSale(material, totalSellAmount);
+            CoinUtil.giveCoins(player, totalRewardAmount);
 
             player.sendMessage(Component.text()
                     .append(Component.text(itemInfo.displayName() + " " + totalSellAmount + "개", NamedTextColor.YELLOW))
                     .append(Component.text("를 전부 판매하고 ", NamedTextColor.GREEN))
-                    .append(Component.text("다이아몬드 " + totalRewardAmount + "개", NamedTextColor.AQUA))
+                    .append(Component.text(CoinUtil.name() + " " + totalRewardAmount + "개", NamedTextColor.AQUA))
                     .append(Component.text("를 얻었습니다.", NamedTextColor.GREEN))
                     .build());
 
         } else {
-            // 일반 클릭: 한 묶음 판매
             if (InventoryUtil.countItems(player, material) < requiredAmount) {
                 player.sendMessage("§c아이템이 부족합니다. §7(" + itemInfo.displayName() + " " + requiredAmount + "개 필요)");
                 return;
             }
 
             InventoryUtil.removeItems(player, material, requiredAmount);
-            player.getInventory().addItem(new ItemStack(Material.DIAMOND, rewardUnit));
-            shopManager.recordSale(material, requiredAmount); // 판매량 기록
+            CoinUtil.giveCoins(player, rewardUnit);
+            shopManager.recordSale(material, requiredAmount);
 
             player.sendMessage(Component.text()
                     .append(Component.text(itemInfo.displayName() + " " + requiredAmount + "개", NamedTextColor.YELLOW))
                     .append(Component.text("를 판매하고 ", NamedTextColor.GREEN))
-                    .append(Component.text("다이아몬드 " + rewardUnit + "개", NamedTextColor.AQUA))
+                    .append(Component.text(CoinUtil.name() + " " + rewardUnit + "개", NamedTextColor.AQUA))
                     .append(Component.text("를 얻었습니다.", NamedTextColor.GREEN))
                     .build());
         }
     }
 
-    /**
-     * 모든 구매 상점(마법부여, 유틸, cPvP)의 클릭 이벤트를 처리합니다.
-     */
     private void handlePurchaseClick(InventoryClickEvent event, Player player) {
         ItemStack clickedItem = event.getCurrentItem();
         if (handleBackButton(event, player, clickedItem)) return;
 
-        event.setCancelled(true); // 아이템을 가져가지 못하게 막습니다.
+        event.setCancelled(true);
 
         if (clickedItem == null || clickedItem.getType() == Material.AIR || !clickedItem.hasItemMeta()) {
             return;
@@ -192,53 +188,25 @@ public class ShopListener implements Listener {
             return;
         }
 
-        int price = itemInfo.price() * (clickedItem.getAmount() / itemInfo.amount()); // 64개 묶음 판매 등 수량에 따른 가격 계산
+        int price = itemInfo.price(); // 아이템 가격을 yml에 정의된 값으로 바로 사용
 
-        // 플레이어가 가진 총 다이아몬드 가치가 가격보다 적은지 확인
-        if (PaymentUtil.getTotalDiamondValue(player) < price) {
-            player.sendMessage("§c다이아몬드가 부족합니다. §7(" + price + "개 필요)");
+        if (PaymentUtil.getTotalCoinValue(player) < price) {
+            player.sendMessage("§c" + CoinUtil.name() + "이(가) 부족합니다. §7(" + price + "개 필요)");
             return;
         }
 
-        // 다이아몬드 제거 및 아이템 지급
-        PaymentUtil.consumeDiamonds(player, price);
+        PaymentUtil.consumeCoins(player, price);
 
-        // 가격표가 없는 새로운 아이템을 생성하여 지급
-        ItemBuilder purchasedItemBuilder = new ItemBuilder(itemInfo.material());
-
-        // 마법이 부여된 책일 경우, 이름을 고정하고 나머지는 설정 파일의 이름을 따릅니다.
-        if (itemInfo.material() == Material.ENCHANTED_BOOK) {
-            purchasedItemBuilder.withName("§b마법이 부여된 책");
-        } else {
-            purchasedItemBuilder.withName(itemInfo.displayName());
-        }
-        purchasedItemBuilder.withAmount(itemInfo.amount());
-
-        // 인챈트 적용
-        if (itemInfo.enchantments() != null) {
-            for (Map.Entry<Enchantment, Integer> enchant : itemInfo.enchantments().entrySet()) {
-                purchasedItemBuilder.withEnchantment(enchant.getKey(), enchant.getValue());
-            }
-        }
-        // 포션 효과 적용
-        if (itemInfo.potionEffects() != null && !itemInfo.potionEffects().isEmpty()) {
-            itemInfo.potionEffects().forEach(purchasedItemBuilder::withPotionEffect);
-            purchasedItemBuilder.withColor(itemInfo.potionColor());
-        }
-
-        player.getInventory().addItem(purchasedItemBuilder.build());
+        giveOrDrop(player, shopManager.createPurchaseResult(itemInfo));
 
         player.sendMessage(Component.text()
                 .append(Component.text(itemInfo.displayName(), NamedTextColor.YELLOW))
                 .append(Component.text("을(를) ", NamedTextColor.GREEN))
-                .append(Component.text("다이아몬드 " + price + "개", NamedTextColor.AQUA))
+                .append(Component.text(CoinUtil.name() + " " + price + "개", NamedTextColor.AQUA))
                 .append(Component.text("로 구매했습니다.", NamedTextColor.GREEN))
                 .build());
     }
 
-    /**
-     * 킷 상점의 클릭 이벤트를 처리합니다.
-     */
     private void handleKitPurchaseClick(InventoryClickEvent event, Player player) {
         ItemStack clickedItem = event.getCurrentItem();
         if (handleBackButton(event, player, clickedItem)) return;
@@ -256,13 +224,13 @@ public class ShopListener implements Listener {
         }
 
         int price = kitInfo.price();
-        if (PaymentUtil.getTotalDiamondValue(player) < price) {
-            player.sendMessage("§c다이아몬드가 부족합니다. §7(" + price + "개 필요)");
+        if (PaymentUtil.getTotalCoinValue(player) < price) {
+            player.sendMessage("§c" + CoinUtil.name() + "이(가) 부족합니다. §7(" + price + "개 필요)");
             return;
         }
 
-        PaymentUtil.consumeDiamonds(player, price);
-        player.getInventory().addItem(clickedItem.clone());
+        PaymentUtil.consumeCoins(player, price);
+        giveOrDrop(player, shopManager.createKitItem(kitInfo));
 
         player.sendMessage(Component.text()
                 .append(Component.text(kitInfo.displayName(), NamedTextColor.YELLOW))
@@ -280,18 +248,32 @@ public class ShopListener implements Listener {
         ShopManager.PurchaseItemData itemInfo = shopManager.getPurchaseItemInfo(clickedItem);
         if (itemInfo == null) return;
 
-        // 패키지 상품 구매 시작
         packageManager.startPackageSelection(player, itemInfo);
     }
 
-    /**
-     * '뒤로 가기' 버튼 클릭을 처리합니다.
-     * @return 뒤로 가기 버튼이 클릭되었으면 true를 반환합니다.
-     */
+    /** 인벤토리에 넣고, 자리가 없으면 발밑에 떨어뜨립니다. */
+    private void giveOrDrop(Player player, ItemStack item) {
+        for (ItemStack leftover : player.getInventory().addItem(item).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+        }
+    }
+
     private boolean handleBackButton(InventoryClickEvent event, Player player, ItemStack clickedItem) {
-        if (clickedItem != null && clickedItem.getType() == Material.BARRIER) {
+        // 뒤로 가기 버튼은 항상 각 화면의 마지막 칸에 있습니다. (상품이 BARRIER 여도 오작동하지 않도록 슬롯도 확인)
+        if (clickedItem != null && clickedItem.getType() == Material.BARRIER
+                && event.getRawSlot() == event.getView().getTopInventory().getSize() - 1) {
             event.setCancelled(true);
-            player.openInventory(shopManager.getMainShopInventory());
+            Component title = event.getView().title();
+            String plainTitle = PlainTextComponentSerializer.plainText().serialize(title);
+            if (event.getView().getTopInventory().getHolder(false) instanceof ShopManager.PurchaseCategoryHolder
+                    || title.equals(ShopManager.KITS_SHOP_TITLE)
+                    || title.equals(ShopManager.PACKAGE_SHOP_TITLE)) {
+                player.openInventory(shopManager.getMarketShopInventory());      // 구매 하위 → 구매
+            } else if (plainTitle.startsWith(PlainTextComponentSerializer.plainText().serialize(ShopManager.SALES_CATEGORY_TITLE))) {
+                player.openInventory(shopManager.getSalesShopInventory());       // 판매 카테고리 → 판매
+            } else {
+                player.openInventory(shopManager.getMainShopInventory());        // 그 외 → 마켓 메인
+            }
             return true;
         }
         return false;
