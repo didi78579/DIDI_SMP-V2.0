@@ -84,7 +84,8 @@ public class PackageManager {
         PaymentUtil.consumeCoins(player, price);
         player.sendMessage("§a" + CoinUtil.format(price) + "을(를) 지불하고 " + packageData.displayName() + " 선택을 시작합니다. (5분 제한)");
 
-        ItemStack[] savedStorage = player.getInventory().getStorageContents().clone();
+        // 원래 인벤토리(가방 + 핫바 36칸)를 깊은 복사로 보관합니다. 갑옷 · 왼손은 건드리지 않습니다.
+        ItemStack[] savedStorage = deepCopy(player.getInventory().getStorageContents());
 
         BukkitTask timeoutTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (isPlayerSelecting(player)) {
@@ -96,15 +97,61 @@ public class PackageManager {
                 packageData.displayName(), getMaxItems(packageData.configKey()), getShulker(packageData.configKey()));
         selectingPlayers.put(player.getUniqueId(), state);
 
+        // 보관과 같은 틱에 비웁니다. (예전에는 1틱 뒤에 비워서 그 사이에 들어온 아이템이 사라질 수 있었습니다)
+        // clear() 는 갑옷 · 왼손까지 지워서 환불 / 완료 후 갑옷이 사라지는 버그가 있었으므로 가방 칸만 비웁니다.
+        player.getInventory().setStorageContents(new ItemStack[player.getInventory().getStorageContents().length]);
+        ItemStack grayGlass = new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).withName(" ").build();
+        for (int i = 0; i < 9; i++) {
+            player.getInventory().setItem(i, grayGlass.clone());
+        }
         player.openInventory(createSourceGUI(packageData.displayName(), choices, state.maxItems));
+    }
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            player.getInventory().clear();
-            ItemStack grayGlass = new ItemBuilder(Material.GRAY_STAINED_GLASS_PANE).withName(" ").build();
-            for (int i = 0; i < 9; i++) {
-                player.getInventory().setItem(i, grayGlass);
+    private static ItemStack[] deepCopy(ItemStack[] items) {
+        ItemStack[] copy = new ItemStack[items.length];
+        for (int i = 0; i < items.length; i++) {
+            copy[i] = items[i] == null ? null : items[i].clone();
+        }
+        return copy;
+    }
+
+    /**
+     * 패키지를 고르는 중에 죽었을 때: 고르던 아이템(공짜)은 떨어뜨리지 않고,
+     * 원래 인벤토리와 환불 화폐를 정상적인 사망처럼 처리합니다.
+     */
+    public void handleDeath(Player player, List<ItemStack> drops, boolean keepInventory) {
+        PackageSelectionState state = selectingPlayers.remove(player.getUniqueId());
+        if (state == null) return;
+        state.timeoutTask.cancel();
+
+        // 지금 인벤토리의 가방 칸에는 고르던 아이템과 유리판만 있으므로 원래 것으로 되돌립니다.
+        player.getInventory().setStorageContents(deepCopy(state.savedStorage));
+        if (keepInventory) {
+            CoinUtil.giveCoins(player, state.price);
+        } else {
+            drops.clear();
+            for (ItemStack item : player.getInventory().getContents()) {
+                if (item != null && !item.getType().isAir()) drops.add(item.clone());
             }
-        }, 1L);
+            int maxStack = Math.max(1, CoinUtil.createCoin(1).getMaxStackSize());
+            for (long left = state.price; left > 0; left -= maxStack) {
+                drops.add(CoinUtil.createCoin((int) Math.min(left, maxStack)));
+            }
+            player.getInventory().clear();
+        }
+        player.sendMessage("§e[패키지] §7사망하여 패키지 선택이 취소되고 " + CoinUtil.format(state.price) + "이(가) 환불되었습니다.");
+    }
+
+    /** 서버 종료 · 리로드 시 고르던 중인 모든 플레이어를 원래대로 되돌리고 환불합니다. */
+    public void cancelAll() {
+        for (UUID uuid : new ArrayList<>(selectingPlayers.keySet())) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                cancelSelection(player, "§c서버가 종료되어 패키지 선택이 취소되었습니다.", true);
+            } else {
+                selectingPlayers.remove(uuid);
+            }
+        }
     }
 
     public void cancelSelection(Player player, String message, boolean refund) {
@@ -177,9 +224,10 @@ public class PackageManager {
         player.sendActionBar(Component.text("§c아이템 개수: " + count + " / " + state.maxItems));
     }
 
+    /** 가방 + 핫바 칸만 원래대로 되돌립니다. 갑옷 · 왼손은 그대로 둡니다. */
     private void restoreInventory(Player player, PackageSelectionState state) {
-        player.getInventory().clear();
-        player.getInventory().setStorageContents(state.savedStorage);
+        player.setItemOnCursor(null);
+        player.getInventory().setStorageContents(deepCopy(state.savedStorage));
     }
     
     public PackageManager(DIDI_SMP plugin, ShopManager shopManager) {

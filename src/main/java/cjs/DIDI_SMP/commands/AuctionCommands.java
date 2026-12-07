@@ -121,8 +121,13 @@ public class AuctionCommands implements CommandExecutor {
             return;
         }
 
+        if (auctionItem.seller().equals(player.getUniqueId())) {
+            player.sendMessage("§c자신이 등록한 물품은 구매할 수 없습니다. (회수는 내 판매 물품에서)");
+            return;
+        }
+
         PaymentUtil.consumeCoins(player, auctionItem.price());
-        player.getInventory().addItem(auctionItem.item());
+        giveOrDrop(player, auctionItem.item());
         auctionManager.removeListing(auctionItem.listingId());
         auctionManager.addCompletedSale(auctionItem.seller(), player.getName(), auctionItem.item(), auctionItem.price());
 
@@ -152,7 +157,7 @@ public class AuctionCommands implements CommandExecutor {
 
         AuctionManager.AuctionItem removedItem = auctionManager.removeListing(itemToCancel.get().listingId());
         if (removedItem != null) {
-            player.getInventory().addItem(removedItem.item());
+            giveOrDrop(player, removedItem.item());
             player.sendMessage("§a물품 판매를 취소하고 회수했습니다.");
             player.openInventory(auctionManager.getMyItemsGUI(player, 1));
         }
@@ -212,5 +217,12 @@ public class AuctionCommands implements CommandExecutor {
         auctionManager.updatePrice(itemToUpdate.get().listingId(), newPrice);
         player.sendMessage("§a물품의 가격을 " + CoinUtil.format(newPrice) + "(으)로 변경했습니다.");
         player.openInventory(auctionManager.getMyItemsGUI(player, 1));
+    }
+
+    /** 인벤토리가 가득 차 있으면 남는 아이템을 발밑에 떨어뜨립니다. (예전에는 그냥 사라졌습니다) */
+    private void giveOrDrop(Player player, ItemStack item) {
+        for (ItemStack leftover : player.getInventory().addItem(item.clone()).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+        }
     }
 }

@@ -10,7 +10,15 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
@@ -120,6 +128,57 @@ public class PackageListener implements Listener {
         // 플레이어가 패키지 선택 중에 서버를 나가면, 선택을 취소하고 인벤토리를 복원합니다.
         if (packageManager.isPlayerSelecting(player)) {
             packageManager.cancelSelection(player, "로그아웃하여 패키지 선택이 취소되었습니다.", true);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 패키지를 고르는 동안(인벤토리가 임시 상태일 때) 아이템이 새거나 사라지는 경로를 모두 막습니다.
+    // ------------------------------------------------------------------
+
+    /** 고르는 중 사망: 고르던 아이템이 공짜로 떨어지지 않게 하고, 원래 인벤토리 + 환불 화폐로 처리 */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeathDuringSelection(PlayerDeathEvent event) {
+        Player player = event.getEntity();
+        if (!packageManager.isPlayerSelecting(player)) return;
+        packageManager.handleDeath(player, event.getDrops(), event.getKeepInventory());
+    }
+
+    /** 고른 아이템을 Q 로 버려서 빼돌리는 것 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDropDuringSelection(PlayerDropItemEvent event) {
+        if (packageManager.isPlayerSelecting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    /** 고르는 중 주운 아이템이 복구 때 사라지는 것 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPickupDuringSelection(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player player && packageManager.isPlayerSelecting(player)) event.setCancelled(true);
+    }
+
+    /** F 키로 왼손과 바꿔 왼손 아이템이 사라지는 것 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onSwapDuringSelection(PlayerSwapHandItemsEvent event) {
+        if (packageManager.isPlayerSelecting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    /** 핫바의 장식용 유리판 설치 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPlaceDuringSelection(BlockPlaceEvent event) {
+        if (packageManager.isPlayerSelecting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    /** 드래그로 아이템을 옮기는 것 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDragDuringSelection(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player && packageManager.isPlayerSelecting(player)) event.setCancelled(true);
+    }
+
+    /** 고르는 중 다른 명령어(팀 창고, 경매 등록 등)로 임시 아이템을 빼돌리는 것 방지 */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommandDuringSelection(PlayerCommandPreprocessEvent event) {
+        if (packageManager.isPlayerSelecting(event.getPlayer())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage("§c[패키지] 패키지를 고르는 중에는 명령어를 사용할 수 없습니다. (창을 닫으면 취소 · 환불)");
         }
     }
 }

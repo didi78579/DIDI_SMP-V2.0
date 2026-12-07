@@ -107,6 +107,8 @@ public final class DIDI_SMP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // 패키지를 고르던 플레이어의 인벤토리를 원래대로 되돌리고 환불 (종료 시 아이템 손실 방지)
+        if (packageManager != null) packageManager.cancelAll();
         // 서버 종료 시 모든 데이터를 파일에 저장합니다.
         if (teamManager != null) {
             teamManager.saveTeams();
